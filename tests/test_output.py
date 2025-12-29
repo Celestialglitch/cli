@@ -110,6 +110,28 @@ class TestQuietFlag:
 
         assert len(record) == expected_warnings
 
+    def test_quiet_with_output_and_pipe_on_error(self, tmp_path, httpbin):
+        """ Quiet mode suppresses stdout but preserves output file and error warnings when piped """
+
+        output_file = tmp_path / "out.txt"
+
+        r = http(
+            '--quiet', '--output', str(output_file),
+            httpbin + '/get', env=MockEnvironment(stdout_isatty=False)
+        )
+        assert output_file.read_text(encoding="utf-8")
+        assert r == ''
+
+        r = http(
+            '--quiet', '--check-status',
+            httpbin + '/status/500',
+            tolerate_error_exit_status=True,
+            env=MockEnvironment(stdout_isatty=False)
+        )
+        assert r == ''
+        assert 'HTTP 500' in r.stderr
+
+
     def test_double_quiet_on_error(self, httpbin):
         r = http(
             '-qq', '--check-status', '$$$this.does.not.exist$$$',
